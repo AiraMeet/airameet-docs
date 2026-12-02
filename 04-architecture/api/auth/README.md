@@ -1,6 +1,6 @@
 # Authentication & Authorization API
 
-This section defines identity verification and meeting-scoped access control. Authentication answers **who is calling**; authorization answers **what that caller may do in a specific meeting**. REST payloads use UTF-8 JSON and protected routes require `Authorization: Bearer <JWT>`, consistent with the [API contract](../../api-documentation.md).
+This section defines identity verification and meeting-scoped access control. Authentication answers **who is calling**; authorization answers **what that caller may do in a specific meeting**. REST payloads use UTF-8 JSON and protected routes require `Authorization: Bearer <JWT>`. Shared conventions are in the [API standards](../README.md).
 
 ## Documents
 
@@ -14,10 +14,19 @@ This section defines identity verification and meeting-scoped access control. Au
 | Register | `POST` | `/api/auth/register` | None | `201 Created` |
 | Login | `POST` | `/api/auth/login` | None | `200 OK` |
 | Logout | `POST` | `/api/auth/logout` | Bearer JWT + refresh token | `204 No Content` |
-| Refresh token | `POST` | `/api/auth/refresh` | Refresh token | `200 OK` |
+| Refresh token | `POST` | `/api/auth/refresh-token` | Refresh token | `200 OK` |
 | Forgot password | `POST` | `/api/auth/forgot-password` | None | `202 Accepted` |
-| Verify code | `POST` | `/api/auth/verify-code` | Verification code | `200 OK` |
 | Reset password | `POST` | `/api/auth/reset-password` | Reset token | `204 No Content` |
+| Verify code | `POST` | `/api/auth/verify-code` | Verification code | `200 OK` |
+| Resend verification code | `POST` | `/api/auth/resend-verification-code` | None | `202 Accepted` |
+| Verify email | `POST` | `/api/auth/verify-email` | Verification proof | `200 OK` |
+| Current user | `GET` | `/api/auth/me` | Bearer JWT | `200 OK` |
+| Change password | `PUT` | `/api/auth/change-password` | Bearer JWT | `204 No Content` |
+| Revoke all sessions | `POST` | `/api/auth/revoke-all-sessions` | Bearer JWT | `204 No Content` |
+| List sessions | `GET` | `/api/auth/sessions` | Bearer JWT | `200 OK` |
+| Revoke session | `DELETE` | `/api/auth/sessions/{sessionId}` | Bearer JWT | `204 No Content` |
+
+Detailed endpoint requests, responses, validation, statuses, and security requirements are in [authentication.md](authentication.md). Meeting-level access rules are in [authorization.md](authorization.md).
 
 ### Example: login
 
@@ -57,7 +66,7 @@ Response (`200 OK`):
 ## Shared contract
 
 - API base prefix: `/api`; authentication routes use `/api/auth`.
-- JSON errors use the proposed shape `{"error":{"code":"...","message":"...","details":[]}}`. This shape is an assumption because the existing contract does not define a standard error envelope.
+- Errors use the common envelope defined in the [API standards](../README.md).
 - Access tokens are JWTs. Refresh tokens are opaque, rotated, and persisted/revoked as described by the existing schema.
 - Passwords, tokens, verification codes, and reset secrets must never be logged. Apply TLS, rate limiting, generic account recovery responses, and secure password hashing.
 

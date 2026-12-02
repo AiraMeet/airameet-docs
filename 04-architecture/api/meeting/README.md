@@ -1,24 +1,28 @@
 # Meeting API
 
-Meeting resources use REST routes under `/api/meetings`, following the existing [API contract](../../api-documentation.md). Calls require a bearer JWT unless noted. The caller identity comes from the validated token; meeting permissions come from that user's meeting participant record.
+Meeting resources use REST routes under `/api/meetings`. Calls require a bearer JWT unless noted. The caller identity comes from the validated token; meeting permissions come from that user's meeting participant record. Global conventions are in the [API standards](../README.md).
 
 ## Documents
 
 - [Meeting management](meeting-management.md): create, cancel, end, and leave a meeting.
 - [Meeting participants](meeting-participants.md): remove participants, approve join requests, and transfer Admin.
 - [Authorization model](../auth/authorization.md): meeting-scoped roles, policies, and the single-active-Admin invariant.
+- [Meeting settings](meeting-settings.md): join approval, privacy, participant capabilities, locking, and recording.
 
 ## Endpoint summary
 
 | Operation | Method | Endpoint | Required permission | Success |
 |---|---|---|---|---|
-| Create meeting | `POST` | `/api/meetings` | Any authenticated user | `201 Created` |
-| Cancel meeting | `POST` | `/api/meetings/{meetingId}/cancellation` | Meeting Admin | `200 OK` |
+| Create meeting | `POST` | `/api/meetings` | Authenticated user | `201 Created` |
+| List meetings | `GET` | `/api/meetings` | Authenticated; own memberships | `200 OK` |
+| Get details | `GET` | `/api/meetings/{meetingId}` | Active participant | `200 OK` |
+| Update meeting | `PATCH` | `/api/meetings/{meetingId}` | Meeting Admin | `200 OK` |
+| Cancel meeting | `DELETE` | `/api/meetings/{meetingId}` | Admin; Scheduled | `204 No Content` |
+| Start meeting | `POST` | `/api/meetings/{meetingId}/start` | Meeting Admin | `200 OK` |
 | End for everyone | `POST` | `/api/meetings/{meetingId}/end` | Meeting Admin | `200 OK` |
 | Leave meeting | `POST` | `/api/meetings/{meetingId}/leave` | Active participant | `204 No Content` |
-| Remove participant | `DELETE` | `/api/meetings/{meetingId}/participants/{userId}` | Meeting Admin | `204 No Content` |
-| Approve join request | `POST` | `/api/meetings/{meetingId}/join-requests/{requestId}/approval` | Meeting Admin | `200 OK` |
-| Transfer Admin | `POST` | `/api/meetings/{meetingId}/admin-transfer` | Current Meeting Admin | `200 OK` |
+| Participant operations | See [participants](meeting-participants.md) | Role-specific | Role-specific | As documented |
+| Settings/recording | See [settings](meeting-settings.md) | Role-specific | Role-specific | As documented |
 
 ### Example: create a meeting
 
@@ -54,7 +58,7 @@ Response (`201 Created`):
 
 ## Shared resource conventions
 
-Identifiers use the meeting UUID (`{meetingId}`). JSON is UTF-8. Successful state-changing operations return the updated resource or `204 No Content` as documented. Error responses use the proposed common shape `{"error":{"code":"...","message":"...","details":[]}}`; the existing API documentation does not define an error envelope.
+Identifiers use the meeting UUID (`{meetingId}`). JSON is UTF-8. Successful state-changing operations return the updated resource or `204 No Content` as documented. Errors follow the [shared API error envelope](../README.md).
 
 The database schema has `Meeting.HostId`, `Meeting.Status`, and `MeetingParticipant` records. Its existing status values are Scheduled, Active, Completed, Cancelled; participant role values currently differ from the requested Admin/Member roles. See [authorization and roles](../auth/authorization.md) for this architecture mismatch.
 

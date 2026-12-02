@@ -4,7 +4,7 @@ Authentication verifies a user's identity. Meeting permissions are evaluated sep
 
 ## Conventions
 
-All requests and responses are `application/json` unless stated. Protected means a valid, unexpired `Authorization: Bearer <accessToken>` is required. Common errors use the proposed envelope `{"error":{"code":"...","message":"...","details":[]}}`.
+All requests and responses are `application/json` unless stated. Protected means a valid, unexpired `Authorization: Bearer <accessToken>` is required. Errors use the common [API error envelope](../README.md).
 
 ## Endpoint summary
 
@@ -13,10 +13,17 @@ All requests and responses are `application/json` unless stated. Protected means
 | Register | `POST` | `/api/auth/register` | None | `201 Created` |
 | Login | `POST` | `/api/auth/login` | None | `200 OK` |
 | Logout | `POST` | `/api/auth/logout` | Bearer JWT + refresh token | `204 No Content` |
-| Refresh token | `POST` | `/api/auth/refresh` | Refresh token | `200 OK` |
+| Refresh token | `POST` | `/api/auth/refresh-token` | Refresh token | `200 OK` |
 | Forgot password | `POST` | `/api/auth/forgot-password` | None | `202 Accepted` |
-| Verify code | `POST` | `/api/auth/verify-code` | Verification code | `200 OK` |
 | Reset password | `POST` | `/api/auth/reset-password` | Reset token | `204 No Content` |
+| Verify code | `POST` | `/api/auth/verify-code` | Verification code | `200 OK` |
+| Resend verification code | `POST` | `/api/auth/resend-verification-code` | None or authenticated user | `202 Accepted` |
+| Verify email | `POST` | `/api/auth/verify-email` | Verification proof | `200 OK` |
+| Current user | `GET` | `/api/auth/me` | Bearer JWT | `200 OK` |
+| Change password | `PUT` | `/api/auth/change-password` | Bearer JWT | `204 No Content` |
+| Revoke all sessions | `POST` | `/api/auth/revoke-all-sessions` | Bearer JWT | `204 No Content` |
+| List sessions | `GET` | `/api/auth/sessions` | Bearer JWT | `200 OK` |
+| Revoke session | `DELETE` | `/api/auth/sessions/{sessionId}` | Bearer JWT | `204 No Content` |
 
 ### Register
 
@@ -52,7 +59,7 @@ All requests and responses are `application/json` unless stated. Protected means
 
 ### Refresh token
 
-- **POST** `/api/auth/refresh` — Anonymous to the access-token middleware; possession of a valid refresh token is the credential. Rotates the refresh token, invalidating the old one.
+- **POST** `/api/auth/refresh-token` — Anonymous to the access-token middleware; possession of a valid refresh token is the credential. Rotates the refresh token, invalidating the old one. This task's route supersedes the earlier `/refresh` example; legacy references should be updated consistently.
 - **Request:** `{ "refreshToken": "<opaque-token>" }`.
 - **Response — 200 OK:**
 
@@ -94,8 +101,62 @@ All requests and responses are `application/json` unless stated. Protected means
 | Register | `POST /api/auth/register` | None | 201 + account/tokens |
 | Login | `POST /api/auth/login` | None | 200 + account/tokens |
 | Logout | `POST /api/auth/logout` | Bearer JWT + refresh token | 204 |
-| Refresh | `POST /api/auth/refresh` | Refresh token | 200 + rotated tokens |
+| Refresh | `POST /api/auth/refresh-token` | Refresh token | 200 + rotated tokens |
 | Forgot password | `POST /api/auth/forgot-password` | None | 202 |
 | Verify code | `POST /api/auth/verify-code` | Code and account email | 200 + reset token |
 | Reset password | `POST /api/auth/reset-password` | Reset token | 204 |
+
+## Email verification
+
+`verify-code` validates a submitted one-time code and returns a narrowly scoped verification proof. `verify-email` consumes that proof to mark the account email verified. Thus code checking does not itself mutate account verification state; the second operation commits it. This separation supports one-time use and prevents a code check from being replayed as an account state change. **Assumption:** the verification flow is distinct from password reset; use purpose-bound tokens so one cannot authorize the other.
+
+### Verify code — `POST /api/auth/verify-code`
+
+Anonymous. Request: `{ "email":"john.doe@example.com", "code":"123456", "purpose":"email_verification" }`. `purpose` is proposed; an alternative is separate verification and recovery code namespaces. Success `200`: `{ "verificationToken":"<single-use-proof>", "expiresIn":600 }`. Errors: `400` malformed, `401` wrong/expired/used code, `429` attempts exceeded, `500`. Validate code format and bind proof to account and purpose.
+
+### Resend verification code — `POST /api/auth/resend-verification-code`
+
+Anonymous, request `{ "email":"john.doe@example.com" }`; `202` generic response `{ "message":"If verification is available, a code has been sent." }`. Do not reveal account existence or verified state. Rate-limit by account and source; invalidate superseded codes. `400`, `429`, `500` as applicable. Delivery channel, code length/lifetime, and attempt limits are deployment policy assumptions.
+
+### Verify email — `POST /api/auth/verify-email`
+
+Anonymous, request `{ "verificationToken":"<single-use-proof>" }`; `200` response `{ "email":"john.doe@example.com", "emailVerified":true }`. Consume proof atomically. Invalid/expired/reused proof `401`; malformed `400`; `429`; `500`. This endpoint does not accept a raw code, avoiding duplicate code validation responsibility.
+
+## Current identity and password/session operations
+
+### Current user — `GET /api/auth/me`
+
+Bearer JWT required; no body. `200`:
+
+```json
+{"id":"3fa85f64-5717-4562-b3fc-2c963f66afa6","email":"john.doe@example.com","firstName":"John","lastName":"Doe","profilePictureUrl":null,"emailVerified":true}
+```
+
+The verification field is conditional on account model support. Return only caller's profile. `401` invalid token, `404` deleted account, `500` failure.
+
+### Change password — `PUT /api/auth/change-password`
+
+Bearer JWT required. Request `{ "currentPassword":"Password123!", "newPassword":"NewPassword123!" }`; success `204`. Verify current password, enforce shared password policy and reject same-as-current where feasible. Invalid current password `400` or `401` (choose one consistently; proposed `400`), invalid policy `422`, `401` unauthenticated, `429`, `500`. Recommended: revoke other refresh sessions after change, retaining current session only if explicitly supported.
+
+### Revoke all sessions — `POST /api/auth/revoke-all-sessions`
+
+Bearer JWT; empty body; `204`. Revoke every refresh session owned by caller. Existing access JWTs remain valid until expiry unless an access-token denylist is maintained; immediate global invalidation is not implied by refresh revocation. `401`, `500`.
+
+### List sessions — `GET /api/auth/sessions`
+
+Bearer JWT; `200`:
+
+```json
+{"items":[{"sessionId":"s-123","createdAtUtc":"2026-11-17T15:30:00Z","lastUsedAtUtc":"2026-11-17T16:00:00Z","expiresAtUtc":"2026-11-24T15:30:00Z","current":true}],"page":1,"pageSize":20,"totalItems":1,"totalPages":1}
+```
+
+Return only caller-owned sessions. Do not return refresh-token values, IP addresses, or detailed device fingerprints unless product explicitly requires them. Pagination uses shared conventions. `401`, `500`.
+
+### Revoke specific session — `DELETE /api/auth/sessions/{sessionId}`
+
+Bearer JWT; no body; `204`. Revoke only a session belonging to caller; unknown or foreign IDs return `404` to avoid account/session disclosure. Repeated deletion is idempotent (proposed). `401`, `404`, `500`.
+
+## Token and session security
+
+Access token is a signed JWT; current contract example uses `expiresIn: 900` seconds. Refresh tokens are opaque, cryptographically random, stored server-side (existing `RefreshTokens` schema), rotated atomically on refresh, and invalidated on logout/revocation/expiry. Schema indicates refresh expiry is typically seven days; exact lifetime is configuration. Store only a verifier/hash if compatible with Identity implementation (schema currently shows token text, an architecture hardening decision). Bind each token to its user/session; reject revoked, expired, replayed, or wrong-owner tokens. Use TLS, secure client storage, CSRF protections if cookie transport is selected, and never put tokens in URLs/logs. Session ID model and device metadata are not currently in the database schema and require team decision.
 

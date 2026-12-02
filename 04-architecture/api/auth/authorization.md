@@ -34,12 +34,22 @@ The final row's visibility and the join/request flow are not defined by the exis
 | Operation | Method and endpoint | Required access |
 |---|---|---|
 | Create meeting | `POST /api/meetings` | Authenticated user |
-| Cancel meeting | `POST /api/meetings/{meetingId}/cancellation` | Admin of `{meetingId}` |
+| List meetings | `GET /api/meetings` | Authenticated; only caller's meeting memberships |
+| Read meeting/settings/participants | Meeting resource `GET` routes | Active participant of that meeting |
+| Update meeting/settings, lock/unlock | `PATCH` or settings action routes | Admin of `{meetingId}` |
+| Cancel meeting | `DELETE /api/meetings/{meetingId}` | Admin; Scheduled state |
+| Start meeting | `POST /api/meetings/{meetingId}/start` | Admin; Scheduled state |
 | End meeting | `POST /api/meetings/{meetingId}/end` | Admin of `{meetingId}` |
 | Leave meeting | `POST /api/meetings/{meetingId}/leave` | Active participant; Admin must first transfer role |
+| Request to join | `POST /api/meetings/{meetingId}/join-requests` | Authenticated user |
+| List/approve/reject join requests | Join-request routes | Admin of `{meetingId}` |
 | Remove participant | `DELETE /api/meetings/{meetingId}/participants/{userId}` | Admin of `{meetingId}` |
-| Approve join request | `POST /api/meetings/{meetingId}/join-requests/{requestId}/approval` | Admin of `{meetingId}` |
-| Transfer Admin | `POST /api/meetings/{meetingId}/admin-transfer` | Current Admin of `{meetingId}` |
+| Change role | `PATCH /api/meetings/{meetingId}/participants/{userId}/role` | Current Admin of `{meetingId}` |
+| Invite participant | `POST /api/meetings/{meetingId}/participants/invite` | Admin of `{meetingId}` |
+| Mute/unmute participant | Participant moderation routes | Admin; media control must enforce command |
+| Send/read chat | Message routes | Active participant |
+| Delete chat message | `DELETE` message route | Author or Admin moderation policy |
+| Read transcript/insights/knowledge | Module `GET` routes | Authorized meeting participant |
 
 ### Authorization example
 
