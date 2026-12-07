@@ -1,0 +1,1 @@
+AiraMeet Chapter 3 documentation package. Textual diagram specifications only; no diagrams or diagram source code are included. Open Chapter_3_Index.docx for contents/order. Source attachment was unavailable; see the introduction and checklist for source caveats.
