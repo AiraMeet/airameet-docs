@@ -1,0 +1,1 @@
+AiraMeet Chapter 3 review deliverables. Seven Word documents generated from files available under the Chapter_3 package. Source package has Markdown/text specs only; no original DOCX/PDF diagrams were found in that directory. Suggested actions are labeled and do not add technical requirements.
