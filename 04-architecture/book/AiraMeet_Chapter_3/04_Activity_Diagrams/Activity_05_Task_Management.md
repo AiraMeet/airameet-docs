@@ -1,21 +1,46 @@
-Activity 05 — Task Extraction and Management
-Diagram specification
-**Purpose:** Describe activity 05 — task extraction and management as a control-flow model. **Why needed:** It exposes normal, alternative, and failure paths for manual implementation and review.
+# Activity 05 — Task Extraction and Management
 
-**Elements and ordered drawing instructions:**
-1. Status: planned post-MVP; draw with a clear “Planned Extension” note. Swimlanes: Transcript Store | Python NLP Service | Knowledge/Data Store | Host/Assigned Participant.
-2. Initial: finalized transcript is available and analysis is enabled.
-3. 1. Submit transcript and speaker/timing metadata for analysis.
-4. 2. NLP detects candidate action, task description, responsible person, commitment/deadline, and possible issue.
-5. Decision: candidate has sufficient evidence? No → retain as unresolved/omit according to review policy (TBD); Yes → associate supporting transcript segment/timestamp.
-6. 3. Persist candidate task with extraction status and meeting relationship.
-7. 4. Notify/display candidate for authorized review. Decision: reviewer accepts, edits, or rejects? Accept → confirm task; Edit → validate corrected fields then save; Reject → mark rejected/omit from active list.
-8. 5. Authorized user updates task status/assignee/deadline if supported.
-9. Decision: task changed? Yes → validate permission and persist audit/update; No → return to task list.
-10. Final: reviewed task state saved. Do not add reminders, external issue tracker sync, or notifications unless proposal explicitly includes them.
+## Diagram Overview
 
-**Connections:** Connect each ordered action with directed control-flow arrows. Decision outgoing arrows must have guard labels exactly as stated; rework/retry arrows return to the named earlier action. Merge only branches that rejoin the same workflow. Use one UML initial node, rounded action nodes, diamond decisions/merges, and activity final node(s). Use the listed swimlanes and place each action in its owning lane.
+| Property | Specification |
+|---|---|
+| **Purpose** | Describe Task Extraction and Management as a control-flow model |
+| **Why Needed** | Exposes normal, alternative, and failure paths for manual implementation and review |
+| **Phase / Status** | **Planned post-MVP** *(Draw with a clear `"Planned Extension"` note)* |
+| **Swimlanes (Left to Right)** | `Transcript Store`, `Python NLP Service`, `Knowledge/Data Store`, `Host/Assigned Participant` |
+| **Layout & Reading Direction** | Top-to-bottom; normal path central, exception/retry paths to the side |
 
-**Expected structure:** Read top-to-bottom; normal path central, exception/retry paths to the side; annotate MVP/planned status visibly.
+---
 
-**Academic explanation:** This activity specification models activity 05 — task extraction and management, showing the responsible actors and services, the sequence of actions, and the decisions that determine alternative outcomes.
+## Workflow Steps & Swimlane Mapping
+
+| Step | Swimlane | Node / Action | Decision & Guards | Next / Target |
+|---|---|---|---|---|
+| **Initial** | Transcript Store | Finalized transcript is available and analysis is enabled | — | Step 1 |
+| **1** | Transcript Store → Python NLP Service | Submit transcript and speaker/timing metadata for analysis | — | Step 2 |
+| **2** | Python NLP Service | Detect candidate action, task description, responsible person, commitment/deadline, and possible issue | **Candidate has sufficient evidence?**<br>• `[No]` → Retain as unresolved / omit according to review policy *(TBD)*<br>• `[Yes]` → Associate supporting transcript segment/timestamp | Step 3 |
+| **3** | Knowledge/Data Store | Persist candidate task with extraction status and meeting relationship | — | Step 4 |
+| **4** | Host/Assigned Participant | Notify/display candidate for authorized review | **Reviewer accepts, edits, or rejects?**<br>• `[Accept]` → Confirm task<br>• `[Edit]` → Validate corrected fields then save<br>• `[Reject]` → Mark rejected / omit from active list | Step 5 |
+| **5** | Host/Assigned Participant → Knowledge/Data Store | Authorized user updates task status/assignee/deadline if supported | **Task changed?**<br>• `[Yes]` → Validate permission and persist audit/update<br>• `[No]` → Return to task list | Final |
+| **Final** | Knowledge/Data Store | Reviewed task state saved | — | End |
+
+> [!CAUTION]
+> Do **not** add reminders, external issue tracker sync, or notifications unless the proposal explicitly includes them.
+
+---
+
+## Drawing & Connection Rules
+
+| Rule Category | Guideline |
+|---|---|
+| **Control Flow** | Connect each ordered action with directed control-flow arrows |
+| **Decisions & Guards** | Decision outgoing arrows must include exact guard labels; rework/retry arrows return to the named earlier action |
+| **Merges** | Merge only branches that rejoin the same workflow |
+| **UML Symbols** | Use one UML initial node, rounded action nodes, diamond decisions/merges, and activity final node(s) |
+| **Swimlanes** | Place each action strictly inside its owning swimlane and annotate `"Planned Extension"` visibly |
+
+---
+
+## Academic Explanation
+
+This activity specification models **Activity 05 — Task Extraction and Management**, showing the responsible actors and services, the sequence of actions, and the decisions that determine alternative outcomes.

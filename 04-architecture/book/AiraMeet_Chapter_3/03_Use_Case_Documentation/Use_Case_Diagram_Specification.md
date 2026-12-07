@@ -1,17 +1,74 @@
-Use Case Diagram Specification
-Diagram specification
-**Purpose / need:** Summarize who interacts with AiraMeet and the externally visible goals, separating MVP from planned capabilities.
+# Use Case Diagram Specification
 
-**System boundary:** A rectangle labelled “AiraMeet Web Meeting and Knowledge Platform”. Place actors outside. Use stick-figure actors Host, Participant, and (only for processing interactions) External AI Services. Treat Host as a specialized Participant only if the team adopts the repository's Admin/Member mapping; otherwise use separate roles with shared generic use-case associations and avoid asserting inheritance.
+## Diagram Overview
 
-**Elements:** Host; Participant; External AI Services. Use cases: Register, Login, Logout, Manage Profile, Create Meeting, Generate/Copy Meeting Link or Code (link generation is inherent to meeting creation; confirm whether standalone UI exists), Start Meeting, Join Meeting, Leave Meeting, End Meeting, Cancel Scheduled Meeting, View/Manage Participants, Control Microphone, Control Camera, Share Screen, View Meeting History, View Transcript, View Live Transcript, Send/Receive Chat Messages (repository API documented; proposed scope), Process Audio and Generate Transcript, Attribute Transcript Speaker. Planned boundary use cases: Extract Decisions/Tasks/Deadlines/Open Issues; Review/Manage Tasks; Build Knowledge Graph; Search Previous Meetings; Ask AI Copilot; View Evidence-Based Answer. Do not include reactions, hand raise, attendance export, or meeting timeline until proposal confirms them. Attendance recording is internal system behavior and need not be a user-goal use case.
+| Property | Specification |
+|---|---|
+| **Purpose / Need** | Summarize who interacts with AiraMeet and the externally visible goals, separating MVP from planned capabilities |
+| **System Boundary** | Rectangle labelled `"AiraMeet Web Meeting and Knowledge Platform"` (place all actors outside) |
+| **Notation** | Standard UML Use Case notation (`«include»`, `«extend»`, solid actor associations) |
+| **Phase Distinction** | Core MVP use cases vs. clearly annotated `"Planned post-MVP"` cluster |
 
-**Associations:** Participant—Register, Login, Logout, Manage Profile, Join, Leave, Control Microphone, Control Camera, Share Screen, View Meeting History, View Transcript, View Live Transcript, Send/Receive Chat, Search Previous Meetings, Ask AI Copilot, View Evidence-Based Answer. Host—Create Meeting, Generate/Copy Link/Code, Start, End, Cancel Scheduled Meeting, View/Manage Participants, and all applicable participant functions. External AI Services—Process Audio and Generate Transcript, Extract Decisions/Tasks (planned), Build Knowledge Graph (planned), Search/Answer only if the implementation uses an external model/provider; the source confirms a Python AI tier and LLM integration as planned, not a named external vendor.
+---
 
-**Include/extend:** Join Meeting «include» Authenticate/Authorize (the user must have an authenticated session in MVP); Create Meeting «include» Generate Unique Meeting Identifier/Code; Process Audio «include» Attribute Speaker to Authenticated Session. View Evidence-Based Answer «extend» Ask AI Copilot (only when answer results are available); Extract Decisions/Tasks can be shown as an optional post-MVP extension of transcript finalization, labeled planned. Do not use include for ordinary sequential steps or connect every use case to every other.
+## Actors
 
-**Draw steps:** Draw a generous boundary; cluster identity left/top, meeting control center, live media/transcript lower center, post-meeting intelligence right with “Planned post-MVP” note. Connect each actor using solid association lines. Use dashed arrows labelled «include» pointing from base to included use case; dashed «extend» arrow points from extension toward base use case. Keep external AI actor outside boundary.
+| Actor | Placement | Role / Scope Notes |
+|---|---|---|
+| **Host** | Outside boundary | Primary actor for meeting creation, lifecycle control, and participant management; also performs applicable Participant functions. Treat Host as a specialized Participant only if adopting the repository's `Admin`/`Member` mapping; otherwise use separate roles with shared associations and avoid asserting inheritance. |
+| **Participant** | Outside boundary | Primary actor for identity, joining/leaving, media controls, transcript viewing, and planned search/copilot features. |
+| **External AI Services** | Outside boundary (right) | Supporting system actor used **only** for external AI processing interactions. Source confirms a Python AI tier and planned LLM integration, not a named external vendor. |
 
-**Expected structure:** A compact role-to-goal map with a visible phase annotation; no disconnected actors.
+> [!NOTE]
+> Do **not** include reactions, hand raise, attendance export, or meeting timeline until the proposal confirms them. Attendance recording is internal system behavior and does not need to be a user-goal use case.
 
-**Academic explanation:** The use case model identifies the AiraMeet actors and the goals they achieve through the platform. The boundary separates platform responsibilities from external AI processing and distinguishes the MVP conferencing/transcription functions from planned knowledge-intelligence extensions.
+---
+
+## Use Cases by Cluster & Actor
+
+| Cluster | Use Case | Associated Actors | Phase / Status | Notes |
+|---|---|---|---|---|
+| **Identity** *(Left / Top)* | Register, Login, Logout, Manage Profile | Participant, Host | **MVP** | Core authentication & account management |
+| **Meeting Control** *(Center)* | Create Meeting, Generate/Copy Meeting Link or Code | Host | **MVP** | Link generation is inherent to creation; confirm whether standalone UI exists |
+| **Meeting Control** *(Center)* | Start Meeting, End Meeting, Cancel Scheduled Meeting, View/Manage Participants | Host | **MVP** | Host-authorized lifecycle & roster actions |
+| **Meeting Control** *(Center)* | Join Meeting, Leave Meeting | Participant, Host | **MVP** | Requires authenticated session |
+| **Live Media & Transcript** *(Lower Center)* | Control Microphone, Control Camera, Share Screen | Participant, Host | **MVP** | Real-time conferencing controls |
+| **Live Media & Transcript** *(Lower Center)* | View Meeting History, View Transcript, View Live Transcript | Participant, Host | **MVP** | Exact history UX TBD |
+| **Live Media & Transcript** *(Lower Center)* | Send/Receive Chat Messages | Participant, Host | **Proposed** | Documented in repository API; subject to proposal/schema confirmation |
+| **Live Media & Transcript** *(Lower Center)* | Process Audio and Generate Transcript, Attribute Transcript Speaker | External AI Services | **MVP** | AI processing & server-side speaker attribution |
+| **Post-Meeting Intelligence** *(Right)* | Extract Decisions/Tasks/Deadlines/Open Issues | External AI Services | **Planned post-MVP** | Post-transcript NLP extraction |
+| **Post-Meeting Intelligence** *(Right)* | Review/Manage Tasks | Host, Participant | **Planned post-MVP** | Human review of extracted candidates |
+| **Post-Meeting Intelligence** *(Right)* | Build Knowledge Graph | External AI Services | **Planned post-MVP** | Links meetings, participants, topics, decisions, tasks |
+| **Post-Meeting Intelligence** *(Right)* | Search Previous Meetings, Ask AI Copilot, View Evidence-Based Answer | Participant, Host, External AI Services *(if external LLM)* | **Planned post-MVP** | Semantic search & grounded Q&A |
+
+---
+
+## Include & Extend Relationships
+
+| Base Use Case | Relationship | Target / Extension Use Case | Rule / Condition |
+|---|---|---|---|
+| **Join Meeting** | `«include»` | Authenticate / Authorize | User must have an authenticated session in MVP |
+| **Create Meeting** | `«include»` | Generate Unique Meeting Identifier/Code | Inherent step of meeting creation |
+| **Process Audio and Generate Transcript** | `«include»` | Attribute Speaker to Authenticated Session | Speaker identity bound deterministically server-side |
+| **View Evidence-Based Answer** | `«extend»` | Ask AI Copilot | Triggered only when answer results are available *(Planned)* |
+| **Extract Decisions / Tasks** | `«extend»` *(optional)* | Transcript Finalization | Optional post-MVP extension, visibly labelled **Planned** |
+
+> [!TIP]
+> Do **not** use `«include»` for ordinary sequential steps, and avoid connecting every use case to every other use case.
+
+---
+
+## Layout & Drawing Guidelines
+
+| Aspect | Guideline |
+|---|---|
+| **Boundary & Placement** | Draw a generous system boundary rectangle; keep all actors outside (External AI Services outside on the right) |
+| **Clustering** | Identity left/top → Meeting control center → Live media & transcript lower center → Post-meeting intelligence right with `"Planned post-MVP"` note |
+| **Arrows** | Solid lines for actor associations; dashed arrow `«include»` from base → included use case; dashed arrow `«extend»` from extension → base use case |
+| **Expected Structure** | Compact role-to-goal map with visible phase annotations and no disconnected actors |
+
+---
+
+## Academic Explanation
+
+The use case model identifies the AiraMeet actors and the goals they achieve through the platform. The boundary separates platform responsibilities from external AI processing and distinguishes the MVP conferencing and transcription functions from planned knowledge-intelligence extensions.
